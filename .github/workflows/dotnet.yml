@@ -30,12 +30,12 @@ jobs:
 
     - name: Publish for ${{ matrix.rid }}
         run: >
-          dotnet publish ConWerter.csproj
-          -c Release
-          -r ${{ matrix.rid }}
-          --self-contained true
-          -p:PublishSingleFile=true
-          -o ./publish/${{ matrix.rid }}
+        dotnet publish ConWerter.csproj
+        -c Release
+        -r ${{ matrix.rid }}
+        --self-contained true
+        -p:PublishSingleFile=true
+        -o ./publish/${{ matrix.rid }}
     - name: Package Archive (Linux/macOS)
       if: "!startsWith(matrix.rid, 'win')"
       run: tar -czvf ConWerter-${{ matrix.rid }}.tar.gz -C ./publish/${{ matrix.rid }} .
