@@ -1,4 +1,4 @@
-# This workflow will build a .NET project
+# This workflow builds, publishes and releases ConWerter.
 # For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-net
 
 name: .NET
@@ -6,54 +6,115 @@ name: .NET
 on:
   push:
     branches: [ "main" ]
+    tags: [ "**" ]
   pull_request:
     branches: [ "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
 
 jobs:
   build:
-
-    runs-on: ubuntu-latest
+    name: Build & publish (${{ matrix.rid }})
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        rid: [win-x64, win-arm64, linux-x64, linux-arm64, osx-x64, osx-arm64]
+        include:
+          - rid: win-x64
+            os: windows-latest
+          - rid: win-arm64
+            os: windows-latest
+          - rid: linux-x64
+            os: ubuntu-latest
+          - rid: linux-arm64
+            os: ubuntu-latest
+          - rid: osx-x64
+            os: macos-latest
+          - rid: osx-arm64
+            os: macos-latest
+
     steps:
-    - uses: actions/checkout@v4
-    - name: Setup .NET
-      uses: actions/setup-dotnet@v4
-      with:
-        dotnet-version: 10.0.x
-    - name: Restore dependencies
-      run: dotnet restore
-    - name: Build
-      run: dotnet build --no-restore
-    - name: Publish for ${{ matrix.rid }}
-        run: dotnet publish ConWerter.csproj -c Release -r ${{ matrix.rid }} --self-contained true /p:PublishSingleFile=true -o ./publish/${{ matrix.rid }}
-    - name: Package Archive (Linux/macOS)
-      if: "!startsWith(matrix.rid, 'win')"
-      run: tar -czvf ConWerter-${{ matrix.rid }}.tar.gz -C ./publish/${{ matrix.rid }} .
-    - name: Package Archive (Windows)
-        if: "startsWith(matrix.rid, 'win')"
-        run: cd ./publish/${{ matrix.rid }} && zip -r ../../ConWerter-${{ matrix.rid }}.zip .
-    - name: Upload Build Artifacts
-      uses: actions/upload-artifact@v4
-      with:
-        name: ConWerter-${{ matrix.rid }}
-        path: ConWerter-${{ matrix.rid }}.*
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+          cache: true
+          cache-dependency-path: ConWerter.csproj
+
+      # The repo contains both ConWerter.csproj and ConWerter.slnx, so the
+      # project must be named explicitly or the CLI fails with MSB1011.
+      - name: Restore dependencies
+        run: dotnet restore ConWerter.csproj -r ${{ matrix.rid }}
+
+      - name: Build
+        run: dotnet build ConWerter.csproj -c Release -r ${{ matrix.rid }} --no-restore
+
+      - name: Publish for ${{ matrix.rid }}
+        run: >
+          dotnet publish ConWerter.csproj
+          -c Release
+          -r ${{ matrix.rid }}
+          --self-contained true
+          --no-restore
+          /p:PublishSingleFile=false
+          /p:PublishTrimmed=false
+          -o ./publish/${{ matrix.rid }}
+
+      - name: Package archive
+        shell: pwsh
+        run: |
+          $rid = "${{ matrix.rid }}"
+          $source = "publish/$rid"
+          if ($rid.StartsWith("win")) {
+            $archive = "ConWerter-$rid.zip"
+            if (Test-Path $archive) { Remove-Item $archive -Force }
+            Compress-Archive -Path "$source/*" -DestinationPath $archive -CompressionLevel Optimal
+          }
+          else {
+            $archive = "ConWerter-$rid.tar.gz"
+            if (Test-Path $archive) { Remove-Item $archive -Force }
+            tar -czf $archive -C $source .
+          }
+          Write-Host "Created $archive"
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ConWerter-${{ matrix.rid }}
+          path: ConWerter-${{ matrix.rid }}.*
+          if-no-files-found: error
+
   release:
+    name: Create GitHub release
     needs: build
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     permissions:
       contents: write # Required to create a GitHub Release
+
     steps:
       - name: Download all artifacts
         uses: actions/download-artifact@v4
         with:
           path: artifacts
           merge-multiple: true
+
+      - name: List release files
+        run: ls -lh artifacts
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           files: artifacts/*
           generate_release_notes: true
+          fail_on_unmatched_files: true
