@@ -1,9 +1,9 @@
 # ConWerter - A tool for learning and converting CW (Morse Code)
 ## Introduction
-ConWerter is a simple GUI tool designed to convert text into morse code, or vice versa, by either entering the dits and dahs manually or (eventually) with ML identification of a provided sound file. 
+ConWerter is a simple GUI tool designed to convert text into morse code, or vice versa, by either entering the dits and dahs manually or with identification of a provided sound file. 
 
 ## Installation
-No binaries are currently provided. No installer is currently provided. Currently, it only supports Windows, but (eventually) will support MacOS/Linux.
+Releases are currently automatically released as part of the CI/CD pipeline. 
 
 ### Compilation
 To compile the project, you simply need
