@@ -1,3 +1,5 @@
 <Solution>
   <Project Path="ConWerter.csproj" />
+  <Project Path="Tests/ConWerter.UnitTests/ConWerter.UnitTests.csproj" />
+  <Project Path="Tests/ConWerter.UITests/ConWerter.UITests.csproj" />
 </Solution>

@@ -1,4 +1,6 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
+using System.Text;
 
 namespace ConWerter.Models
 {
@@ -384,13 +386,19 @@ namespace ConWerter.Models
 
         static public string CharToMorseCode(char input)
         {
-            MorseCode.TryGetValue(input, out string? code);
-            return code ?? "";
+            if (MorseCode.TryGetValue(input, out string? code))
+            {
+                return code;
+            }
+
+            // The table stores lower-case Latin letters; accept upper-case input as well.
+            return MorseCode.TryGetValue(char.ToLowerInvariant(input), out code) ? code : "";
         }
 
         /// <summary>
         /// Looks up the character represented by a single morse code token (e.g. ".-" => 'a').
-        /// Returns null if the code does not match any known character.
+        /// Returns null if the code does not match any known character. When several characters
+        /// share a code the first one in the table wins, so the result is deterministic.
         /// </summary>
         static public char? MorseToChar(string code)
         {
@@ -406,19 +414,28 @@ namespace ConWerter.Models
 
         static public string InvertMorse(string cw)
         {
-            string phrase = "";
-            foreach (string c in cw.ToLower().Split(" "))
+            if (string.IsNullOrWhiteSpace(cw))
             {
-                foreach ((char key, string encoded) in MorseCode)
-                {
-                    if (encoded == c)
-                    {
-                        phrase += key.ToString();
-                    }
-                }
-                phrase += ' ';
+                return string.Empty;
             }
-            return phrase;
+
+            var phrase = new StringBuilder();
+            foreach (string token in cw.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
+            {
+                // A slash is the conventional separator between words.
+                if (token == "/")
+                {
+                    if (phrase.Length > 0 && phrase[^1] != ' ')
+                    {
+                        phrase.Append(' ');
+                    }
+                    continue;
+                }
+
+                phrase.Append(MorseToChar(token) ?? '?');
+            }
+
+            return phrase.ToString().TrimEnd();
         }
     }
 }

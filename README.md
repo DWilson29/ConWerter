@@ -12,5 +12,18 @@ To compile the project, you simply need
 
 Then you can simply compile it using `dotnet publish` to generate the executable.
 
+### Testing
+The solution contains two test projects:
+- `Tests/ConWerter.UnitTests` - NUnit tests for the morse converter, audio decoder and view-model logic.
+- `Tests/ConWerter.UITests` - Avalonia headless UI tests for the main window bindings and commands.
+
+Run both suites with:
+
+```sh
+dotnet test ConWerter.slnx
+```
+
+The CI workflow runs the tests on every push and pull request before building the release artifacts.
+
 ## Roadmap
 See here for more information on the state of the product https://github.com/users/DWilson29/projects/2
