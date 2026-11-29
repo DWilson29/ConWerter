@@ -27,23 +27,19 @@ jobs:
       run: dotnet restore
     - name: Build
       run: dotnet build --no-restore
-
     - name: Publish for ${{ matrix.rid }}
-        run: dotnet publish ConWerter.csproj -c Release -r ${{ matrix.rid }} --self-contained true -p:PublishSingleFile=true -o ./publish/${{ matrix.rid }}
+        run: dotnet publish ConWerter.csproj -c Release -r ${{ matrix.rid }} --self-contained true /p:PublishSingleFile=true -o ./publish/${{ matrix.rid }}
     - name: Package Archive (Linux/macOS)
       if: "!startsWith(matrix.rid, 'win')"
       run: tar -czvf ConWerter-${{ matrix.rid }}.tar.gz -C ./publish/${{ matrix.rid }} .
-
     - name: Package Archive (Windows)
         if: "startsWith(matrix.rid, 'win')"
         run: cd ./publish/${{ matrix.rid }} && zip -r ../../ConWerter-${{ matrix.rid }}.zip .
-
     - name: Upload Build Artifacts
       uses: actions/upload-artifact@v4
       with:
         name: ConWerter-${{ matrix.rid }}
         path: ConWerter-${{ matrix.rid }}.*
-
   release:
     needs: build
     if: startsWith(github.ref, 'refs/tags/')
